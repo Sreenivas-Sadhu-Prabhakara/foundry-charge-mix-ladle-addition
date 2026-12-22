@@ -59,12 +59,15 @@
         <p>Both calculations are a mass balance. Nothing is looked up: prices, analyses, recoveries and yields are the ones you type, and a blank one stops the calculation.</p>
         <p><strong>Charge mix.</strong> For each element, the kilograms that reach the bath are weight × analysis × furnace recovery. Divide by the liquid metal (weight × metal yield, added up) and add the pick-up, and you have the predicted analysis. The solver finds the mix with the lowest cost that keeps every element inside its range, less your safety margin, and inside the “at least” and “at most” weights. Weights are then rounded to your scale and the analysis is worked out again from the rounded weights.</p>
         <p><strong>Why a safety margin.</strong> The cheapest mix nearly always sits right on a limit. With no margin, one slightly different lot of scrap puts the heat out of range.</p>
-        <p><strong>Ladle additions.</strong> The additions are worked out together, so the carbon in ferromanganese and the extra metal from every addition are counted. An addition can only add. An element that reads above its aim stays there, and the tool says so; it does not pour in alloy to dilute it.</p>
+        <p><strong>Ladle additions.</strong> The additions are worked out together, so the carbon in ferromanganese and the extra metal from every addition are counted. Within a twentieth of the range counts as at aim. An addition can only add. An element that reads above its aim stays there, and the tool says so; it does not pour in alloy to dilute it.</p>
 
         <h2>Finding your own recovery and yield</h2>
         <p><strong>Furnace recovery</strong> of an element = kilograms of it in the tapped metal ÷ kilograms of it charged × 100, taken from past heats of the same type. Use pick-up instead for an element your melt gains, for example from coke in a cupola: the percentage points it rises.</p>
         <p><strong>Metal yield</strong> is the kilograms of liquid metal you get from 100 kg of a material, after rust, sand, slag and burning loss.</p>
         <p><strong>Ladle recovery</strong> = the rise you measured in the ladle ÷ the rise you would get if nothing were lost × 100.</p>
+
+        <h2>Metal left in the furnace</h2>
+        <p>Add it as a material at price 0, with its weight in both “at least” and “at most”. The furnace recovery is taken off every material, but this metal has already had its losses. So enter each analysis as reading ÷ furnace recovery × 100: 3.35% C at 95% recovery is entered as 3.526. Use the highest metal yield the tool accepts, just under 100%.</p>
 
         <h2>Worked example with made-up numbers</h2>
         <p>These figures are invented to show the arithmetic. Do not copy them into your own sheet.</p>

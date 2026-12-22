@@ -48,6 +48,7 @@ is the sum of the lines.
 | The cheapest mix sits on a limit, or rounding the weights moves it out | Safety margin; checks again at the rounded weights; refuses to save if out; says when rounding used up part of the margin. |
 | Guessed melt losses look like facts | Ships none. Refuses a metal yield that cannot be true for the analysis. |
 | "Corrected to aim" when an element is too high or no alloy can raise it | Names it as above or short of aim. Never adds alloy to dilute it. |
+| A small ladle addition rounds to nothing, or rounding takes an element off aim | Judges the rounded weights, names the element and says to use a finer step. |
 | An old result or reading is used for a new heat | Any change removes the result. The reading and ladle weight are not stored. Saved recipes list what changed. |
 
 ## Install and run
@@ -68,7 +69,10 @@ Then visit <http://127.0.0.1:8137/>. Run the tests with `node --test` (Node 20 o
 - It does not work out carbon equivalent, manganese-to-sulphur balance, structure, hardness, chill or slag, or the
   temperature that cold additions take out.
 - It does not model sulphur removal by magnesium or slag, or the fade of magnesium and inoculant.
+- Metal left in the furnace has already had its losses, but the furnace recovery is taken off every material. "How it
+  works" shows how to enter it so that this cancels out.
 - The recipe is the cheapest before rounding to your weighing step.
+- After the ladle, an element within a twentieth of its range from the aim counts as at aim. That figure is this tool's own.
 - The margin of 10% and the weighing steps of 1 kg and 0.1 kg are starting values chosen for this tool, not from a standard.
 - The currency button changes the sign only. Prices are not converted.
 - Data is kept only in this browser on this device. Anyone who can use this browser profile, or who has the backup

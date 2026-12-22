@@ -240,7 +240,7 @@
     function go() {
       var g = st.grades.find(function (x) { return x.id === H.grade; });
       if (!g) { box.show(card(errorList(["Choose a grade."]))); return; }
-      var src = JSON.parse(JSON.stringify({ currency: st.currency, grade: g, furnace: st.furnace, tapKg: H.tapKg, step: H.step, margin: H.margin, items: ticked("furnace", H.use) }));
+      var src = JSON.parse(JSON.stringify({ currency: st.currency, grade: M.fullGrade(g, elements()), furnace: st.furnace, tapKg: H.tapKg, step: H.step, margin: H.margin, items: ticked("furnace", H.use) }));
       var r = M.solveCharge(src);
       if (r.errors) { box.show(card(errorList(r.errors))); return; }
       if (r.status === "none") {
@@ -262,7 +262,7 @@
       h("div", { className: "row2" }, field("Weighing step, kg", "smallest step you weigh to", text(H.step, set("step"))), field("Safety margin, % of each range", "0 to 49", text(H.margin, set("margin")))),
       h("p", { className: "fine" }, "A margin of 10 keeps every element a tenth of its range away from the limits. 10 is only a starting value; choose your own."),
       h("h3", {}, "Materials you can charge today"),
-      h("p", { className: "fine" }, "“At most” is the stock you have or the most you allow; blank means no limit. “At least” is what you want to use up. For metal left in the furnace, add a material with its analysis, price 0, and the same weight in both."),
+      h("p", { className: "fine" }, "“At most” is the stock you have or the most you allow; blank means no limit. “At least” is what you want to use up. If there is metal left in the furnace, see “How it works” first."),
       picker("furnace", H.use, touched), h("div", { className: "btnrow" }, btn("Find the cheapest charge", "primary", go)));
     form.classList.add("noprint");
     return [form, box.el];
@@ -282,14 +282,18 @@
     function go() {
       var g = grade();
       if (!g) { box.show(card(errorList(["Choose a grade."]))); return; }
-      var r = M.solveLadle({ grade: g, items: ticked("ladle", Ld.use), metalKg: metalKg, step: Ld.step, reading: reading });
+      var r = M.solveLadle({ grade: M.fullGrade(g, elements()), items: ticked("ladle", Ld.use), metalKg: metalKg, step: Ld.step, reading: reading });
       if (r.errors) { box.show(card(errorList(r.errors))); return; }
-      var above = r.chem.filter(function (c) { return c.reach === "above"; }), below = r.chem.filter(function (c) { return c.reach === "below"; }), out = r.out.length;
+      function off(list) { return list.map(function (c) { return c.e + " by " + pct(c.off.n < 0n ? M.sub(M.q(0), c.off) : c.off) + " points"; }).join(", "); }
+      var due = r.chem.filter(function (c) { return c.byRounding; }), rest = r.chem.filter(function (c) { return !c.byRounding; }), out = r.out.length;
+      var high = rest.filter(function (c) { return c.state === "high"; }), above = rest.filter(function (c) { return c.state === "in" && c.reach === "above"; }), below = rest.filter(function (c) { return c.reach === "below"; });
       box.show(card(h("h2", {}, "Ladle additions"),
-        verdict(out ? "bad" : above.length || below.length ? "warnv" : "good", out ? "Out of range even after the additions: " + names(r.out) : r.none ? "No addition needed" + (above.length || below.length ? " or possible" : "") : "Add " + r.lines.filter(function (l) { return l.kg.n; }).map(function (l) { return kg(l.kg) + " kg " + l.m.name; }).join(", "),
-          [out ? "Additions with the ticked materials and limits do not bring this metal into range. Settle that before you spend alloy on it." : null,
-            above.length ? "Above aim: " + names(above) + ". An addition cannot take an element out. Correct it in the furnace with low-" + above[0].e + " metal and sample again." : null,
-            below.length ? "Short of aim: " + names(below) + ". No ticked material can raise it further within its “at most” limit without upsetting another element more." : null, uncheckedLine(r)]),
+        verdict(out ? "bad" : due.length || above.length || below.length ? "warnv" : "good", out ? (r.status === "out" ? "Out of range even after the additions: " : "Out of range at these rounded weights: ") + names(r.out) : r.none ? (due.length ? "Your weighing step is too coarse for this ladle" : "No addition needed" + (above.length || below.length ? " or possible" : "")) : "Add " + r.lines.filter(function (l) { return l.kg.n; }).map(function (l) { return kg(l.kg) + " kg " + l.m.name; }).join(", "),
+          [due.length ? "The exact additions would bring " + names(due) + " to where it should be, but rounding to your " + Ld.step + " kg weighing step does not. Use a finer step." : null,
+            r.status === "out" ? "Additions with the ticked materials and limits do not bring this metal into range. Settle that before you spend alloy on it." : null,
+            high.length ? "Too high: " + names(high) + ". An addition cannot take an element out. Correct it in the furnace with low-" + high[0].e + " metal and sample again." : null,
+            above.length ? "In range but above aim: " + off(above) + ". An addition cannot lower it." : null,
+            below.length ? "Short of aim: " + off(below) + ". No ticked material can raise it further within its “at most” limit without upsetting another element more." : null, uncheckedLine(r)]),
         h("p", { className: "meta" }, "Grade " + g.name + " · " + metalKg + " kg in the ladle, " + M.fix(r.metal, 1) + " kg after additions · weighing step " + Ld.step + " kg · calculated " + when(new Date())),
         lineTable(r, st.currency, "Total added"), h("h3", {}, "Analysis before and after"),
         table("Analysis before and after", ["Element", "Result", "#Reading %", "#After %", "#Aim %", "#Range %"], r.chem.map(function (c) {

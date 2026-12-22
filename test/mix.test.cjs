@@ -243,3 +243,44 @@ test("fifteen materials solve quickly", () => {
   const t = Date.now(), r = M.solveCharge(heat({ items }));
   assert.equal(r.status, "ok"); assert.ok(Date.now() - t < 2000, Date.now() - t + " ms");
 });
+
+/* ---- found in review ---- */
+test("an addition that rounds away to nothing is blamed on the weighing step, not reported as no addition needed", () => {
+  // 100 kg at 1.85% Si, aim 2.00: 100 x 0.0015 / 0.6566 = 0.228 kg, which a 1 kg step rounds to 0
+  const small = { metalKg: "100", items: [it(lSi, "", "5")], reading: { C: "3.35", Si: "1.85", Mn: "0.65", S: "0.07", P: "0.08" } };
+  const r = M.solveLadle(ladle({ ...small, step: "1" }));
+  assert.equal(f(r.lines[0].kg), "0.000"); assert.equal(by(r, "Si").reach, "below"); assert.equal(by(r, "Si").byRounding, true);
+  assert.equal(by(r, "C").reach, "aim"); assert.equal(by(r, "Mn").reach, "aim"); // C and Mn read exactly at aim
+  const low = M.solveLadle(ladle({ ...small, step: "1", reading: { ...small.reading, Si: "1.78" } }));
+  assert.equal(low.status, "rounding"); assert.equal(by(low, "Si").byRounding, true);
+  const fine = M.solveLadle(ladle({ ...small, step: "0.001" }));
+  assert.equal(f(fine.lines[0].kg), "0.228"); assert.equal(by(fine, "Si").reach, "aim"); assert.equal(by(fine, "Si").byRounding, false);
+  assert.equal(by(M.solveLadle(ladle({ ...small, step: "0.001", items: [it(lSi, "", "0.1")] })), "Si").byRounding, false); // here the cap stops it
+});
+
+test("at aim means within a twentieth of the range, so dilution by the additions is not called short of aim", () => {
+  const at = (C) => by(M.solveLadle(ladle({ items: [it(lSi, "", "20")], reading: { ...ladle().reading, Si: "2.0", C } })), "C").reach; // C is 3.2 to 3.5: 0.015
+  assert.deepEqual(["3.334", "3.335", "3.35", "3.365", "3.366"].map(at), ["below", "aim", "aim", "aim", "above"]);
+});
+
+test("an added element with no range, such as Mg, is listed as not checked", () => {
+  const g = M.fullGrade(grade, M.BASE.concat("Mg"));
+  assert.deepEqual(M.solveCharge(heat({ grade: g })).unchecked, ["Cu", "Cr", "Mg"]);
+  assert.deepEqual(M.solveLadle(ladle({ grade: g })).unchecked, ["Cu", "Cr", "Mg"]);
+  assert.equal(grade.rows.Mg, undefined); assert.equal(g.rows.C, grade.rows.C);
+});
+
+test("an at-most below one weighing step is refused, not quietly read as none", () => {
+  assert.match(M.solveLadle(ladle({ step: "1", items: [it(lSi, "", "0.5")] })).errors.join(), /less than one weighing step/);
+  assert.match(M.solveCharge(heat({ items: [it(pig), it(fesi, "", "0.5")] })).errors.join(), /less than one weighing step/);
+  assert.equal(M.solveLadle(ladle({ step: "1", items: [it(lSi, "", "0")] })).errors, undefined);
+});
+
+test("metal left in the furnace, entered as How it works says, comes out at its own reading", () => {
+  // 3.35 / 0.95 = 3.526 C, 2.0 / 0.92 = 2.174 Si. Entered as read, C would be predicted at 3.35 x 0.95 = 3.18
+  const g = { id: "g", name: "t", rows: { C: { min: "", aim: "", max: "5" }, Si: { min: "", aim: "", max: "5" } } };
+  const left = (y) => M.solveCharge({ grade: g, furnace, tapKg: "400", step: "0.1", margin: "0", items: [it(mat("h", "Left in furnace", "0", y, { C: "3.526", Si: "2.174" }))] });
+  assert.match(left("100").errors.join(), /and 99\.64%/);
+  const r = left("99.64");
+  assert.ok(Math.abs(+f(by(r, "C").val) - 3.35) < 0.02 && Math.abs(+f(by(r, "Si").val) - 2) < 0.02, f(by(r, "C").val) + " " + f(by(r, "Si").val));
+});

@@ -131,9 +131,15 @@
       out.push({ e: e, min: min, aim: aim, max: max, width: sub(max, min) });
     });
     if (!out.length && !errs.length) errs.push("Enter a range for at least one element.");
+    out.unchecked = BASE.concat(Object.keys(grade.rows)).filter(function (e, i, all) { return all.indexOf(e) === i && !out.some(function (r) { return r.e === e; }); });
     return out;
   }
-  function uncontrolled(rows) { return BASE.filter(function (e) { return !rows.some(function (r) { return r.e === e; }); }); }
+  /* The grade with a row for every element on the sheet, so an added one (Mg, Pb) with no range is reported as not checked. */
+  function fullGrade(grade, elements) {
+    var rows = {};
+    elements.forEach(function (e) { rows[e] = { min: "", aim: "", max: "" }; });
+    return Object.assign({}, grade, { rows: Object.assign(rows, grade.rows) });
+  }
 
   function furnaceRows(furnace, rows, errs) {
     var out = {};
@@ -175,6 +181,7 @@
     if (max && cmp(min, max) > 0) { errs.push(who + ": “at least” is more than “at most”."); return null; }
     /* Limits are snapped inwards to the scale step first, so rounding a weight can never break one. */
     var lo = ceil(div(min, step)), hi = max ? floor(div(max, step)) : null;
+    if (max && max.n !== 0n && hi === 0n) { errs.push(who + ": “at most” is less than one weighing step, so none could be weighed out. Use a finer step."); return null; }
     if (hi !== null && lo > hi) { errs.push(who + ": no multiple of the weighing step lies between “at least” and “at most”."); return null; }
     return { m: m, price: price, y: div(y, HUNDRED), c: c, lo: mul(q(lo), step), hi: hi === null ? null : mul(q(hi), step) };
   }
@@ -203,7 +210,7 @@
     });
     r.charged = charged; r.cost = cost;
     r.out = r.chem.filter(function (c) { return c.state !== "in"; });
-    r.unchecked = uncontrolled(rows);
+    r.unchecked = rows.unchecked;
     return r;
   }
   function toStep(x, step) { return mul(q(round(div(x, step))), step); }
@@ -317,11 +324,19 @@
     var sol = lexmin(A, [viol, dev, cost]);
     var kgs = items.map(function (it, i) { return add(it.lo, sol.x[i]); }), exact = chemistry(items, kgs, rows, M, reading, null).chem;
     var out = finish(items, kgs.map(function (x) { return toStep(x, step); }), rows, M, reading, null);
+    /* Judged at the rounded weights, which are what gets weighed out. Within a twentieth of the range counts as at aim.
+       byRounding: the exact weights would have done it, so the weighing step is to blame, not the materials. */
     out.chem.forEach(function (c, k) {
+      function side(v) {
+        var d = sub(v, c.aim), tol = div(rows[k].width, q(20));
+        return cmp(d, tol) > 0 ? "above" : cmp(d, sub(ZERO, tol)) < 0 ? "below" : "aim";
+      }
       c.read = reading[c.e];
-      c.reach = !c.aim ? "noaim" : ["below", "aim", "above"][cmp(exact[k].val, c.aim) + 1];
+      c.reach = c.aim ? side(c.val) : "noaim";
+      c.off = c.aim ? sub(c.val, c.aim) : ZERO;
+      c.byRounding = c.state !== "in" ? exact[k].state === "in" : c.reach !== "noaim" && c.reach !== "aim" && side(exact[k].val) === "aim";
     });
-    out.status = out.out.length ? "out" : "ok";
+    out.status = !out.out.length ? "ok" : out.out.every(function (c) { return c.byRounding; }) ? "rounding" : "out";
     out.none = out.lines.every(function (l) { return l.kg.n === 0n; });
     out.base = M;
     return out;
@@ -398,6 +413,6 @@
   }
 
   return { BASE: BASE, q: q, add: add, sub: sub, mul: mul, div: div, cmp: cmp, fix: fix, num: num, blank: blank, trim: trim, lexmin: lexmin,
-    gradeRows: gradeRows, solveCharge: solveCharge, solveLadle: solveLadle, reviewRecipe: reviewRecipe, changed: changed,
+    gradeRows: gradeRows, fullGrade: fullGrade, solveCharge: solveCharge, solveLadle: solveLadle, reviewRecipe: reviewRecipe, changed: changed,
     emptyState: emptyState, cleanState: cleanState, symbol: symbol };
 });
