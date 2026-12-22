@@ -1,0 +1,6 @@
+{
+  "name": "foundry-charge-mix-ladle-addition",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}

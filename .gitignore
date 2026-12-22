@@ -1,0 +1,6 @@
+.DS_Store
+.tmp/
+node_modules/
+*.swp
+# a backup file holds the shop's prices and recipes
+foundry-backup-*.json

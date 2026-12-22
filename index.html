@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>Foundry charge-mix and ladle-addition calculator · Open MSME</title>
+  <meta name="description" content="Find the cheapest furnace charge that keeps every element in range, then the ladle additions that bring the spectrometer reading to aim. Free, in your browser, for small foundries in India and the Philippines.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="Foundry charge-mix and ladle-addition calculator · Open MSME">
+  <meta property="og:description" content="Least-cost furnace charge inside your ranges, then ladle additions worked out from the spectrometer reading.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <link rel="stylesheet" href="assets/tool.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">charge mix</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero noprint">
+      <div class="wrap">
+        <div class="eyebrow">Manufacturing · India &amp; Philippines</div>
+        <h1>Foundry charge mix and ladle additions</h1>
+        <p class="lede">Find the cheapest furnace charge that keeps every element in range. After the spectrometer reading, get the ladle additions that bring the metal to aim.</p>
+        <div class="who">
+          <span class="pill">Iron &amp; non-ferrous foundries</span>
+          <span class="pill">Your prices, analyses and losses</span>
+          <span class="pill">Data stays in this browser</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="errors" id="store-msg" role="alert"></div>
+      <nav class="seg tabs noprint" aria-label="Sections">
+        <button type="button" data-tab="materials">1 Materials</button>
+        <button type="button" data-tab="grades">2 Grades &amp; furnace</button>
+        <button type="button" data-tab="charge">3 Charge mix</button>
+        <button type="button" data-tab="ladle">4 Ladle</button>
+        <button type="button" data-tab="recipes">Saved recipes</button>
+        <button type="button" data-tab="help">How it works</button>
+      </nav>
+      <div id="panel"></div>
+
+      <section class="card prose" id="help" hidden>
+        <h2>How it works</h2>
+        <p>Both calculations are a mass balance. Nothing is looked up: prices, analyses, recoveries and yields are the ones you type, and a blank one stops the calculation.</p>
+        <p><strong>Charge mix.</strong> For each element, the kilograms that reach the bath are weight × analysis × furnace recovery. Divide by the liquid metal (weight × metal yield, added up) and add the pick-up, and you have the predicted analysis. The solver finds the mix with the lowest cost that keeps every element inside its range, less your safety margin, and inside the “at least” and “at most” weights. Weights are then rounded to your scale and the analysis is worked out again from the rounded weights.</p>
+        <p><strong>Why a safety margin.</strong> The cheapest mix nearly always sits right on a limit. With no margin, one slightly different lot of scrap puts the heat out of range.</p>
+        <p><strong>Ladle additions.</strong> The additions are worked out together, so the carbon in ferromanganese and the extra metal from every addition are counted. An addition can only add. An element that reads above its aim stays there, and the tool says so; it does not pour in alloy to dilute it.</p>
+
+        <h2>Finding your own recovery and yield</h2>
+        <p><strong>Furnace recovery</strong> of an element = kilograms of it in the tapped metal ÷ kilograms of it charged × 100, taken from past heats of the same type. Use pick-up instead for an element your melt gains, for example from coke in a cupola: the percentage points it rises.</p>
+        <p><strong>Metal yield</strong> is the kilograms of liquid metal you get from 100 kg of a material, after rust, sand, slag and burning loss.</p>
+        <p><strong>Ladle recovery</strong> = the rise you measured in the ladle ÷ the rise you would get if nothing were lost × 100.</p>
+
+        <h2>Worked example with made-up numbers</h2>
+        <p>These figures are invented to show the arithmetic. Do not copy them into your own sheet.</p>
+        <p>One element, two materials, 1,000 kg of liquid metal, carbon at least 3.2%, furnace recovery of carbon 95%, metal yield 98% for both, no margin. Pig iron has 4.2% C at ₹46 per kg, steel scrap 0.2% C at ₹36.</p>
+        <ul>
+          <li>Metal: 0.98 × (pig + steel) = 1,000, so pig + steel = 1,020.408 kg.</li>
+          <li>Carbon: 0.95 × (4.2 × pig + 0.2 × steel) = 3.2 × 1,000.</li>
+          <li>Answer: pig 791.085 kg and steel 229.323 kg, ₹44,645.54. Pig costs more, so the cheapest mix uses only as much as the carbon minimum needs.</li>
+        </ul>
+        <p>Ladle: 500 kg reads 1.80% Si and the aim is 2.00%. FeSi has 75% Si, ladle recovery 90%, metal yield 92%. The FeSi needed is 500 × 0.0020 ÷ (0.75 × 0.90 − 0.0200 × 0.92) = 1.523 kg.</p>
+
+        <h2>What it does not do</h2>
+        <ul>
+          <li>It does not know your castings' specification. Take the ranges from your customer or the standard you work to.</li>
+          <li>It does not work out carbon equivalent, manganese-to-sulphur balance, structure, hardness, chill, slag, or the temperature lost to cold additions.</li>
+          <li>One recovery per element is used for the whole furnace charge, whichever material it came in with.</li>
+          <li>The result is a prediction. Take a second sample after the additions, before you pour.</li>
+        </ul>
+        <div class="note">Your data is kept only in this browser on this device. Clearing site data deletes it, and other devices do not see it. Download a backup from Saved recipes.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/mix.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
